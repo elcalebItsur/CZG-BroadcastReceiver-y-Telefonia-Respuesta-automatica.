@@ -40,6 +40,7 @@
                 <action android:name="android.intent.action.BOOT_COMPLETED" ></action>
                 <action  android:name="android.intent.action.INPUT_METHOD_CHANGED"></action>
                 <action android:name="android.provider.Telephony.SMS_RECEIVED"></action>
+                <action android:name="android.intent.action.PHONE_STATE"></action>
             </intent-filter>
         </receiver>
 

@@ -14,52 +14,44 @@ class MiReceiverTelefonia: BroadcastReceiver()
 {
 
 
-    override fun onReceive(p0: Context?, intent: Intent?) {
-        val action: String? = intent?.getAction()
-        //Uri uri = intent.getData();
-         var strMensaje: String = ""
-        //Uri uri = intent.getData();
-        if (action == Intent.ACTION_BOOT_COMPLETED) {
-        }
-        if (Intent.ACTION_INPUT_METHOD_CHANGED === action) {
-        }
-        if (action == Intent.ACTION_BOOT_COMPLETED) {
-        }
-        if (action == Telephony.Sms.Intents.SMS_RECEIVED_ACTION) {
-            val bndSMS: Bundle? = intent?.getExtras()
-            val pdus = bndSMS?.get("pdus") as Array<Any>?
-            val smms: Array<SmsMessage?> = arrayOfNulls<SmsMessage>(pdus!!.size)
-            for (i in smms.indices) {
-                smms[i] = SmsMessage.createFromPdu(pdus!![i] as ByteArray)
-                strMensaje +="${"Mensaje: " + smms[i]?.getOriginatingAddress()}\n" +
-                        "${smms[i]?.getMessageBody().toString()}"
-
-
+    override fun onReceive(context: Context?, intent: Intent?) {
+        val action: String? = intent?.action
+        
+        if (action == android.telephony.TelephonyManager.ACTION_PHONE_STATE_CHANGED) {
+            val state = intent.getStringExtra(android.telephony.TelephonyManager.EXTRA_STATE)
+            if (state == android.telephony.TelephonyManager.EXTRA_STATE_RINGING) {
+                val incomingNumber = intent.getStringExtra(android.telephony.TelephonyManager.EXTRA_INCOMING_NUMBER)
+                
+                if (context != null && incomingNumber != null) {
+                    val sharedPrefs = context.getSharedPreferences("auto_sms_prefs", Context.MODE_PRIVATE)
+                    val targetNumber = sharedPrefs.getString("target_number", "")
+                    val message = sharedPrefs.getString("sms_message", "Respuesta automática")
+                    
+                    if (incomingNumber == targetNumber) {
+                        try {
+                            val smsManager = android.telephony.SmsManager.getDefault()
+                            smsManager.sendTextMessage(targetNumber, null, message, null, null)
+                            Log.d("MiReceiverTelefonia", "SMS enviado a $targetNumber")
+                        } catch (e: Exception) {
+                            Log.e("MiReceiverTelefonia", "Error enviando SMS: ${e.message}")
+                        }
+                    }
+                }
             }
-            Log.d("MiBroadcast", strMensaje)
         }
 
-
-        //Log.d("MiBroadcast", action)
-        //Log.d("MiBroadcast", uri.toString());
-        //Log.d("MiBroadcast", uri.toString());
-        /*Toast.makeText(
-            context.getApplicationContext(),
-            action, Toast.LENGTH_SHORT
-        ).show()
-
-        Toast.makeText(
-            context.getApplicationContext(),
-            strMensaje, Toast.LENGTH_SHORT
-        ).show()*/
-
-        val sb = StringBuilder()
-        sb.append("Action: " + intent?.getAction() + "\n")
-        sb.append("URI: " + intent?.toUri(Intent.URI_INTENT_SCHEME).toString() + "\n")
-        val log = sb.toString()
-        /*Log.d(TAG, log)
-        Toast.makeText(context, log, Toast.LENGTH_LONG).show()*/
-
-
+        if (action == android.provider.Telephony.Sms.Intents.SMS_RECEIVED_ACTION) {
+            // ... (keep existing SMS logic if needed, but the focus is on phone state)
+            val bndSMS: Bundle? = intent.extras
+            val pdus = bndSMS?.get("pdus") as Array<Any>?
+            pdus?.let {
+                var strMensaje = ""
+                for (i in it.indices) {
+                    val sms = android.telephony.SmsMessage.createFromPdu(it[i] as ByteArray)
+                    strMensaje += "Mensaje: ${sms.originatingAddress}\n${sms.messageBody}"
+                }
+                Log.d("MiBroadcast", strMensaje)
+            }
+        }
     }
 }
